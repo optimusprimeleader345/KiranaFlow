@@ -8,19 +8,19 @@ export const THRESHOLD_MATCHED = 0.85;
 /** Lines with matchScore >= this but < THRESHOLD_MATCHED are "needs_review" with top-3 suggestions */
 export const THRESHOLD_REVIEW = 0.5;
 
-/** Lines with matchScore < THRESHOLD_REVIEW are "not_found" and require manual product selection */
-// (implicit: everything below THRESHOLD_REVIEW)
-
+/** Maximum suggestions provided for review / ambiguous lines */
 export const MAX_SUGGESTIONS = 3;
 
 export const FUSE_OPTIONS = {
   includeScore: true,
   threshold: 1, // We handle thresholding ourselves using the constants above
   keys: [
-    { name: "name", weight: 0.6 },
-    { name: "aliasesArray", weight: 0.4 },
+    { name: "name", weight: 0.65 },
+    { name: "aliasesArray", weight: 0.35 },
+    { name: "sku", weight: 0.2 },
   ],
   minMatchCharLength: 2,
-  distance: 100,
+  distance: 120,
   ignoreLocation: true,
+  shouldSort: true,
 };

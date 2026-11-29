@@ -63,11 +63,22 @@ function buildFuseItems(products: CatalogProduct[]): FuseItem[] {
 
 /**
  * Initialise or update the Fuse.js index with the given catalog.
- * Call this once at startup or when the catalog changes.
  */
 export function initialiseMatcher(products: CatalogProduct[]): void {
   catalogCache = products;
   fuseInstance = new Fuse(buildFuseItems(products), FUSE_OPTIONS);
+}
+
+/**
+ * Clean & normalize product search query
+ * Strips out packaging noise and punctuation: "surf excel 1kg" -> "surf excel"
+ */
+function cleanQuery(rawText: string): string {
+  return rawText
+    .toLowerCase()
+    .replace(/[^\w\s-]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 /**
@@ -85,7 +96,7 @@ export function matchProduct(rawText: string): MatchResult {
     };
   }
 
-  const query = rawText.trim().toLowerCase();
+  const query = cleanQuery(rawText);
   if (!query) {
     return {
       status: "not_found",
@@ -96,6 +107,28 @@ export function matchProduct(rawText: string): MatchResult {
     };
   }
 
+  // 1. Direct Exact Name / Alias Lookup (O(1) semantic priority)
+  const exactMatch = catalogCache.find((p) => {
+    if (p.name.toLowerCase() === query) return true;
+    try {
+      const aliases = JSON.parse(p.aliases) as string[];
+      return aliases.some((a) => a.toLowerCase() === query);
+    } catch {
+      return false;
+    }
+  });
+
+  if (exactMatch) {
+    return {
+      status: "matched",
+      product: exactMatch,
+      score: 1.0,
+      suggestions: [exactMatch],
+      reason: null,
+    };
+  }
+
+  // 2. Fuzzy Search via Fuse.js
   const results = fuseInstance.search(query);
 
   if (results.length === 0) {
@@ -111,7 +144,7 @@ export function matchProduct(rawText: string): MatchResult {
   // Fuse score: 0 = perfect, 1 = no match → invert for our threshold
   const topResult = results[0];
   const fuseScore = topResult.score ?? 1;
-  const matchScore = 1 - fuseScore;
+  const matchScore = Math.max(0, Math.min(1, Number((1 - fuseScore).toFixed(4))));
 
   const topSuggestions = results
     .slice(0, MAX_SUGGESTIONS)
@@ -143,7 +176,7 @@ export function matchProduct(rawText: string): MatchResult {
     product: null,
     score: matchScore,
     suggestions: topSuggestions,
-    reason: `"${rawText}" did not match any product well enough (score ${matchScore.toFixed(2)})`,
+    reason: `"${rawText}" did not match catalog well enough (score ${(matchScore * 100).toFixed(0)}%)`,
   };
 }
 
@@ -153,10 +186,10 @@ function buildReviewReason(
   score: number
 ): string {
   const name = item.name.toLowerCase();
-  if (levenshteinDistance(query, name) <= 2) {
-    return `Possible typo — did you mean "${item.name}"? (score ${score.toFixed(2)})`;
+  if (levenshteinDistance(query, name) <= 3) {
+    return `Possible typo — did you mean "${item.name}"? (${(score * 100).toFixed(0)}% confidence)`;
   }
-  return `Low confidence match for "${item.name}" (score ${score.toFixed(2)}) — please confirm`;
+  return `Low confidence match for "${item.name}" (${(score * 100).toFixed(0)}% confidence) — please confirm`;
 }
 
 function levenshteinDistance(a: string, b: string): number {

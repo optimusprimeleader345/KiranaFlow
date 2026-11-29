@@ -16,29 +16,63 @@ export default async function AdminOrdersPage() {
 
   const total = orders.reduce((s, o) => s + o.totalAmount, 0);
   const pending = orders.filter((o) => o.status === "PENDING").length;
+  const processing = orders.filter((o) => o.status === "PROCESSING" || o.status === "CONFIRMED").length;
+  const delivered = orders.filter((o) => o.status === "DELIVERED").length;
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">All Orders</h1>
-        <p className="text-sm text-gray-500 mt-1">
-          {orders.length} orders · {pending} pending · ₹{total.toFixed(2)} total
-        </p>
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-white p-5 rounded-2xl border border-gray-200 shadow-sm">
+        <div>
+          <h1 className="text-2xl font-black text-gray-900 tracking-tight">Distributor Operations</h1>
+          <p className="text-xs text-gray-500 mt-1">
+            Real-time multi-retailer order pipeline, SKU reconciliation &amp; fulfillment tracking
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+            Live Sync Active
+          </span>
+        </div>
       </div>
 
-      {/* Stats */}
+      {/* KPI Stats Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        {[
-          { label: "Total Orders", value: orders.length, color: "text-gray-900" },
-          { label: "Pending", value: pending, color: "text-yellow-700" },
-          { label: "Delivered", value: orders.filter((o) => o.status === "DELIVERED").length, color: "text-green-700" },
-          { label: "Revenue", value: `₹${total.toFixed(0)}`, color: "text-blue-700" },
-        ].map((stat) => (
-          <div key={stat.label} className="bg-white rounded-xl border border-gray-200 p-4">
-            <p className="text-xs text-gray-500">{stat.label}</p>
-            <p className={`text-2xl font-bold mt-1 ${stat.color}`}>{stat.value}</p>
+        <div className="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm hover:border-blue-300 transition-colors">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-bold uppercase tracking-wider text-gray-400">Total Orders</p>
+            <span className="text-base p-1.5 bg-blue-50 text-blue-600 rounded-lg">📊</span>
           </div>
-        ))}
+          <p className="text-2xl font-black text-gray-900 mt-1">{orders.length}</p>
+          <p className="text-[11px] text-gray-500 mt-0.5">Across all registered kiranas</p>
+        </div>
+
+        <div className="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm hover:border-yellow-300 transition-colors">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-bold uppercase tracking-wider text-yellow-600">Pending Review</p>
+            <span className="text-base p-1.5 bg-yellow-50 text-yellow-600 rounded-lg">⏳</span>
+          </div>
+          <p className="text-2xl font-black text-yellow-700 mt-1">{pending}</p>
+          <p className="text-[11px] text-yellow-600/80 mt-0.5">Requires confirmation</p>
+        </div>
+
+        <div className="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm hover:border-purple-300 transition-colors">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-bold uppercase tracking-wider text-purple-600">In Fulfillment</p>
+            <span className="text-base p-1.5 bg-purple-50 text-purple-600 rounded-lg">🚚</span>
+          </div>
+          <p className="text-2xl font-black text-purple-700 mt-1">{processing}</p>
+          <p className="text-[11px] text-purple-600/80 mt-0.5">Processing / Dispatched</p>
+        </div>
+
+        <div className="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm hover:border-emerald-300 transition-colors">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-bold uppercase tracking-wider text-emerald-600">Gross Value</p>
+            <span className="text-base p-1.5 bg-emerald-50 text-emerald-600 rounded-lg">💰</span>
+          </div>
+          <p className="text-2xl font-black text-emerald-700 mt-1">₹{total.toFixed(0)}</p>
+          <p className="text-[11px] text-emerald-600/80 mt-0.5">{delivered} orders completed</p>
+        </div>
       </div>
 
       <AdminOrderTable
