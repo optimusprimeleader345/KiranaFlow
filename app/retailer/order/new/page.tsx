@@ -29,6 +29,29 @@ export interface MatchedLine {
   reason: string | null;
 }
 
+const ORDER_TEMPLATES = [
+  {
+    title: "🍪 Kirana Basics",
+    desc: "Biscuits, Tea & Noodles",
+    text: "10 ctn parle-g\n5 dz maggi\n2 pcs taj mahal tea",
+  },
+  {
+    title: "🧼 Daily Household",
+    desc: "Detergent, Soap & Shampoo",
+    text: "5 surf excel 1kg\n12 pcs lux soap\n3 pcs head & shoulders",
+  },
+  {
+    title: "🍳 Pantry Staples",
+    desc: "Flour, Dal, Ghee & Salt",
+    text: "5 kg aashirvaad atta\n10 kg sugar\n2 pcs amul ghee 1L\n5 toor dal 1kg",
+  },
+  {
+    title: "⚡ Edge Cases Test",
+    desc: "Typo, missing qty & Hinglish",
+    text: "10 ctn parle g\n5 surf excell 1kg\nmaggi noodles\n2 dz sunfeast yippee",
+  },
+];
+
 export default function NewOrderPage() {
   const router = useRouter();
   const [orderText, setOrderText] = useState("");
@@ -85,53 +108,85 @@ export default function NewOrderPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">New Order</h1>
+        <h1 className="text-2xl font-black text-gray-900 tracking-tight">New Order</h1>
         <p className="text-sm text-gray-500 mt-1">
-          Paste your order message below — AI will extract and match products automatically.
+          Paste your retailer order message below — AI will extract line items and fuzzy-match to catalog.
         </p>
       </div>
 
       {aiFailed && <AIBanner />}
 
       {!lines && (
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-5 space-y-4">
-          <label className="block text-sm font-medium text-gray-700">
-            Order Message
-          </label>
-          <textarea
-            className="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
-            rows={6}
-            placeholder={`e.g.\n10 ctn parle-g\n5 surf excel 1kg\n2 dz maggi\n3 pcs amul ghee`}
-            value={orderText}
-            onChange={(e) => setOrderText(e.target.value)}
-          />
+        <div className="space-y-4">
+          {/* Preset Sample Order Buttons */}
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-2">
+              💡 Or click a quick sample order template:
+            </label>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {ORDER_TEMPLATES.map((tmpl) => (
+                <button
+                  key={tmpl.title}
+                  type="button"
+                  onClick={() => setOrderText(tmpl.text)}
+                  className="p-3 text-left bg-white border border-gray-200 hover:border-blue-400 hover:bg-blue-50/50 rounded-xl transition-all shadow-sm group"
+                >
+                  <p className="text-xs font-bold text-gray-800 group-hover:text-blue-700">{tmpl.title}</p>
+                  <p className="text-[11px] text-gray-500 line-clamp-1 mt-0.5">{tmpl.desc}</p>
+                </button>
+              ))}
+            </div>
+          </div>
 
-          {extractError && (
-            <div className="flex items-center gap-2 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
-              <span>⚠️</span>
-              <span>{extractError}</span>
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <label className="block text-xs font-bold uppercase tracking-wider text-gray-700">
+                Order Message
+              </label>
               <button
-                onClick={handleExtract}
-                className="ml-auto underline hover:no-underline"
+                type="button"
+                onClick={() => setOrderText("")}
+                className="text-xs text-gray-400 hover:text-red-500"
               >
-                Retry
+                Clear
               </button>
             </div>
-          )}
 
-          <button
-            onClick={handleExtract}
-            disabled={extracting || !orderText.trim()}
-            className="w-full bg-blue-600 text-white py-2.5 rounded-xl font-medium hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
-          >
-            {extracting ? (
-              <>
-                <span className="animate-spin text-lg">⏳</span> Extracting with AI…
-              </>
-            ) : (
-              "✨ Extract & Match Products"
+            <textarea
+              className="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none shadow-inner"
+              rows={6}
+              placeholder={`e.g.\n10 ctn parle-g\n5 surf excel 1kg\n2 dz maggi\n3 pcs amul ghee`}
+              value={orderText}
+              onChange={(e) => setOrderText(e.target.value)}
+            />
+
+            {extractError && (
+              <div className="flex items-center gap-2 text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl px-4 py-2.5">
+                <span>⚠️</span>
+                <span>{extractError}</span>
+                <button
+                  onClick={handleExtract}
+                  className="ml-auto underline font-medium hover:no-underline"
+                >
+                  Retry
+                </button>
+              </div>
             )}
-          </button>
+
+            <button
+              onClick={handleExtract}
+              disabled={extracting || !orderText.trim()}
+              className="w-full bg-blue-600 text-white py-3 rounded-xl font-bold text-sm hover:bg-blue-700 shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2"
+            >
+              {extracting ? (
+                <>
+                  <span className="animate-spin text-lg">⏳</span> Extracting &amp; Matching…
+                </>
+              ) : (
+                "✨ Extract & Match Catalog Lines"
+              )}
+            </button>
+          </div>
         </div>
       )}
 
@@ -155,15 +210,15 @@ export default function NewOrderPage() {
             submitting={submitting}
           />
           {submitError && (
-            <div className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+            <div className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl px-4 py-3">
               ⚠️ {submitError}
             </div>
           )}
           <button
             onClick={() => { setLines(null); setOrderText(""); }}
-            className="text-sm text-gray-500 hover:text-gray-900 underline"
+            className="text-xs font-semibold text-gray-500 hover:text-gray-900 underline"
           >
-            ← Start over
+            ← Start over with new order
           </button>
         </>
       )}

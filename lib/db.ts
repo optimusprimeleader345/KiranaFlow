@@ -2,6 +2,7 @@ import { PrismaClient } from "@prisma/client";
 import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
 import Database from "better-sqlite3";
 import path from "path";
+import fs from "fs";
 
 function getDatabasePath(): string {
   const dbUrl = process.env.DATABASE_URL ?? "file:./prisma/dev.db";
@@ -12,34 +13,58 @@ function getDatabasePath(): string {
     return cleanPath;
   }
 
-  // Priority 1: bundled production database if present
-  const bundledProdDb = path.join(process.cwd(), "prisma", "data", "prod.db");
-  const defaultDevDb = path.join(process.cwd(), cleanPath);
+  // In production (Vercel serverless), the root filesystem is read-only.
+  // SQLite needs to write wal/shm and update orders.
+  // We copy the bundled prod.db or dev.db into /tmp/app.db which is writable.
+  if (process.env.NODE_ENV === "production" || process.env.VERCEL) {
+    const tmpDbPath = path.join("/tmp", "app.db");
+    
+    // If /tmp/app.db doesn't exist yet in this serverless container, copy from bundled db
+    if (!fs.existsSync(tmpDbPath)) {
+      const candidates = [
+        path.join(process.cwd(), "prisma", "data", "prod.db"),
+        path.join(process.cwd(), "prisma", "dev.db"),
+        path.join(process.cwd(), cleanPath),
+      ];
 
-  // In production serverless, check if bundled prod.db exists
-  if (process.env.NODE_ENV === "production") {
-    try {
-      const fs = require("fs");
-      if (fs.existsSync(bundledProdDb)) {
-        return bundledProdDb;
+      let copied = false;
+      for (const candidate of candidates) {
+        if (fs.existsSync(candidate)) {
+          try {
+            fs.copyFileSync(candidate, tmpDbPath);
+            copied = true;
+            break;
+          } catch (err) {
+            console.error("Failed to copy candidate DB:", candidate, err);
+          }
+        }
       }
-    } catch {
-      // fallback
+
+      if (copied) {
+        return tmpDbPath;
+      }
+    } else {
+      return tmpDbPath;
     }
   }
 
-  return defaultDevDb;
+  // Local development fallback
+  const bundledProdDb = path.join(process.cwd(), "prisma", "data", "prod.db");
+  if (fs.existsSync(bundledProdDb)) {
+    return bundledProdDb;
+  }
+
+  return path.join(process.cwd(), cleanPath);
 }
 
 function createPrismaClient() {
   const resolvedPath = getDatabasePath();
 
   const sqlite = new Database(resolvedPath);
-  // Enable WAL mode for concurrent reads
   try {
     sqlite.pragma("journal_mode = WAL");
-  } catch {
-    // Read-only filesystem gracefully handles non-WAL mode
+  } catch (err) {
+    console.warn("WAL mode warning:", err);
   }
   const adapter = new PrismaBetterSqlite3({ url: resolvedPath });
 
