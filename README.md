@@ -165,5 +165,6 @@ Pre-seeded credentials with realistic FMCG catalog data:
 ---
 
 ## 📑 Required Documentation Links
+- [ROADMAP.md](ROADMAP.md): **Enterprise MNC Scale Roadmap** (Architecture Maturity Matrix, Multi-LLM routing, WhatsApp ingestion, ERP sync, and Fintech credit layers).
 - [ASSUMPTIONS.md](ASSUMPTIONS.md): Explicit log of all design decisions and edge cases.
 - [deployment.md](deployment.md): Local run steps, environment variable names, production deploy steps, and TDD architecture outline.
