@@ -1,7 +1,8 @@
 "use client";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import type { MatchedLine, ConfirmedLine } from "@/app/retailer/order/new/page";
 import { ReviewRow } from "./ReviewRow";
+import { getCrossSellRecommendations } from "@/lib/ml/analytics";
 
 interface Props {
   lines: MatchedLine[];
@@ -50,6 +51,30 @@ export function ReviewTable({ lines, onLinesChange, onConfirm, submitting }: Pro
     return sum + l.quantity * l.product.pricePerUnit;
   }, 0);
 
+  // ML Cross-Sell recommendations
+  const recommendations = useMemo(() => {
+    const currentProducts = lines
+      .filter((l) => l.product)
+      .map((l) => ({ name: l.product!.name }));
+    return getCrossSellRecommendations(currentProducts, []);
+  }, [lines]);
+
+  function addRecommendedItem(productName: string, suggestedQty: number, unit: string) {
+    const newLine: MatchedLine = {
+      rawText: `${suggestedQty} ${unit} ${productName}`,
+      quantity: suggestedQty,
+      unit: unit,
+      missingQuantity: false,
+      unknownUnit: false,
+      matchStatus: "needs_review",
+      matchScore: 0.88,
+      product: null,
+      suggestions: [],
+      reason: "Suggested replenishment item",
+    };
+    onLinesChange([...lines, newLine]);
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -88,6 +113,38 @@ export function ReviewTable({ lines, onLinesChange, onConfirm, submitting }: Pro
           />
         ))}
       </div>
+
+      {/* ML Smart Cross-Sell Replenishment Banner */}
+      {recommendations.length > 0 && (
+        <div className="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-200 space-y-2">
+          <div className="flex items-center gap-2">
+            <span className="text-base">✨</span>
+            <span className="text-xs font-bold text-indigo-900 uppercase tracking-wider">
+              Smart AI Recommendations for this Basket
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {recommendations.map((rec) => (
+              <div
+                key={rec.productName}
+                className="bg-white p-3 rounded-xl border border-indigo-100 flex items-center justify-between gap-3 shadow-xs"
+              >
+                <div>
+                  <p className="text-xs font-bold text-gray-900">{rec.productName}</p>
+                  <p className="text-[11px] text-gray-500">{rec.reason}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => addRecommendedItem(rec.productName, rec.suggestedQty, rec.unit)}
+                  className="px-2.5 py-1 text-xs font-bold bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 shrink-0"
+                >
+                  + Add {rec.suggestedQty} {rec.unit}
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {lines.length > 0 && (
         <div className="bg-white rounded-2xl border border-gray-200 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">

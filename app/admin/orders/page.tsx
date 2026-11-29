@@ -1,5 +1,7 @@
 import { prisma } from "@/lib/db";
 import { AdminOrderTable } from "@/components/AdminOrderTable/AdminOrderTable";
+import { MLInsightsDrawer } from "@/components/AdminOrderTable/MLInsightsDrawer";
+import { forecastCategoryVelocity, computeMarketBasketAffinity } from "@/lib/ml/analytics";
 
 export const dynamic = "force-dynamic";
 
@@ -9,7 +11,7 @@ export default async function AdminOrdersPage() {
     include: {
       retailer: { select: { name: true, email: true } },
       lines: {
-        include: { product: { select: { name: true } } },
+        include: { product: { select: { name: true, category: true } } },
       },
     },
   });
@@ -18,6 +20,19 @@ export default async function AdminOrdersPage() {
   const pending = orders.filter((o) => o.status === "PENDING").length;
   const processing = orders.filter((o) => o.status === "PROCESSING" || o.status === "CONFIRMED").length;
   const delivered = orders.filter((o) => o.status === "DELIVERED").length;
+
+  // ML Pipeline Processing
+  const mlInputOrders = orders.map((o) => ({
+    createdAt: o.createdAt,
+    items: o.lines.map((l) => ({
+      name: l.product?.name ?? l.rawText,
+      category: l.product?.category ?? "General",
+      quantity: l.quantity ?? 1,
+    })),
+  }));
+
+  const forecasts = forecastCategoryVelocity(mlInputOrders);
+  const affinities = computeMarketBasketAffinity(mlInputOrders);
 
   return (
     <div className="space-y-6">
@@ -74,6 +89,9 @@ export default async function AdminOrdersPage() {
           <p className="text-[11px] text-emerald-600/80 mt-0.5">{delivered} orders completed</p>
         </div>
       </div>
+
+      {/* ML Predictive Demand & Market Basket Analytics */}
+      <MLInsightsDrawer forecasts={forecasts} affinities={affinities} />
 
       <AdminOrderTable
         initialOrders={orders.map((o) => ({
