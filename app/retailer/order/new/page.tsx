@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ReviewTable } from "@/components/ReviewTable/ReviewTable";
 import { AIBanner } from "@/components/OrderCapture/AIBanner";
+import { VoiceOrderButton } from "@/components/OrderCapture/VoiceOrderButton";
 
 export interface MatchedLine {
   rawText: string;
@@ -143,13 +144,21 @@ export default function NewOrderPage() {
               <label className="block text-xs font-bold uppercase tracking-wider text-gray-700">
                 Order Message
               </label>
-              <button
-                type="button"
-                onClick={() => setOrderText("")}
-                className="text-xs text-gray-400 hover:text-red-500"
-              >
-                Clear
-              </button>
+              <div className="flex items-center gap-2">
+                <VoiceOrderButton
+                  onTranscript={(transcript) =>
+                    setOrderText((prev) => (prev ? `${prev}\n${transcript}` : transcript))
+                  }
+                  disabled={extracting}
+                />
+                <button
+                  type="button"
+                  onClick={() => setOrderText("")}
+                  className="text-xs text-gray-400 hover:text-red-500 font-medium px-2 py-1 rounded"
+                >
+                  Clear
+                </button>
+              </div>
             </div>
 
             <textarea

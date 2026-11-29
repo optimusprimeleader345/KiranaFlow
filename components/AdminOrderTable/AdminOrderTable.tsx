@@ -66,18 +66,51 @@ export function AdminOrderTable({ initialOrders }: Props) {
     });
   }, [orders, statusFilter, searchQuery]);
 
+  function exportToCSV() {
+    const headers = ["Order ID", "Retailer Name", "Retailer Email", "Status", "Total Amount (INR)", "Date", "Items"];
+    const rows = filteredOrders.map((o) => {
+      const itemsList = o.lines.map((l) => `${l.quantity || 0} ${l.unit || ""} of ${l.product?.name || l.rawText}`).join("; ");
+      return [
+        `#${o.id.slice(-8)}`,
+        `"${o.retailer.name.replace(/"/g, '""')}"`,
+        `"${o.retailer.email.replace(/"/g, '""')}"`,
+        o.status,
+        o.totalAmount.toFixed(2),
+        `"${new Date(o.createdAt).toLocaleString("en-IN")}"`,
+        `"${itemsList.replace(/"/g, '""')}"`,
+      ].join(",");
+    });
+
+    const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows].join("\n");
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", `kiranaflow-orders-${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
+
   return (
     <div className="space-y-4">
       {/* Filtering & Search Toolbar */}
       <div className="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm flex flex-col sm:flex-row gap-3 items-center justify-between">
-        <div className="w-full sm:w-72">
+        <div className="flex items-center gap-2 w-full sm:w-auto flex-1">
           <input
             type="text"
             placeholder="🔍 Search retailer, order # or item..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full text-xs border border-gray-300 rounded-xl px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+            className="w-full sm:w-72 text-xs border border-gray-300 rounded-xl px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none"
           />
+          <button
+            onClick={exportToCSV}
+            className="px-3 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition-colors shadow-sm whitespace-nowrap flex items-center gap-1.5"
+            title="Export visible orders to CSV"
+          >
+            <span>📥</span>
+            <span>Export CSV</span>
+          </button>
         </div>
 
         <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto pb-1 sm:pb-0 text-xs font-semibold">
